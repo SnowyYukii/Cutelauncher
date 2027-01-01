@@ -11,13 +11,16 @@ from tkinter import messagebox, simpledialog, ttk
 
 import minecraft_launcher_lib as mll
 
+# Eigene Azure-App eintragen (siehe Anleitung)
 CLIENT_ID = "b1da8dd9-fad2-49d3-8f05-6ec3793af8fd"
 REDIRECT_URL = "http://localhost"
 
+# Bei jedem neuen Release hochzählen
 VERSION = "1.0"
-REPO = "SnowyYukii/Cutelauncher"  
+REPO = "SnowyYukii/Cutelauncher"
 
 MC_DIR = mll.utils.get_minecraft_directory()
+# Enthält den Login-Token: diese Datei niemals weitergeben!
 TOKEN_FILE = Path.home() / ".mein_launcher.json"
 
 
@@ -32,25 +35,45 @@ class Launcher:
         frame = ttk.Frame(root, padding=30)
         frame.grid()
         ttk.Label(frame, text="♥ Cute Launcher ♥", style="Title.TLabel").grid(
-            row=0, column=0, columnspan=2, pady=(0, 15))
+            row=0, column=0, pady=(0, 15))
 
         self.login_btn = ttk.Button(frame, text="Mit Microsoft anmelden", command=self.login)
-        self.login_btn.grid(row=1, column=0, columnspan=2, sticky="ew", pady=5)
+        self.login_btn.grid(row=1, column=0, sticky="ew", pady=5)
 
-        ttk.Label(frame, text="Version").grid(row=2, column=0, sticky="w")
-        self.version = ttk.Combobox(frame, state="readonly", width=20)
-        self.version.grid(row=2, column=1, pady=5)
+        tabs = ttk.Notebook(frame)
+        tabs.grid(row=2, column=0, sticky="nsew", pady=10)
+        home = ttk.Frame(tabs, padding=10)
+        new = ttk.Frame(tabs, padding=10)
+        tabs.add(home, text="Startseite")
+        tabs.add(new, text="Neue Version")
 
-        ttk.Label(frame, text="RAM (GB)").grid(row=3, column=0, sticky="w")
+        # Startseite: installierte Versionen
+        ttk.Label(home, text="Installierte Versionen").grid(row=0, column=0, sticky="w")
+        self.installed = tk.Listbox(home, height=8, width=36, exportselection=False,
+                                    font=("Segoe UI", 11), bg="white", fg="#6b2d47",
+                                    selectbackground="#ff7aa8", borderwidth=0)
+        self.installed.grid(row=1, column=0, pady=5)
+        self.installed.bind("<Double-Button-1>", lambda e: self.play_installed())
+        self.play_btn = ttk.Button(home, text="Spielen", command=self.play_installed, state="disabled")
+        self.play_btn.grid(row=2, column=0, sticky="ew", pady=5)
+
+        # Neue Version installieren
+        ttk.Label(new, text="Version").grid(row=0, column=0, sticky="w")
+        self.version = ttk.Combobox(new, state="readonly", width=20)
+        self.version.grid(row=0, column=1, pady=5)
+        self.new_btn = ttk.Button(new, text="Installieren & spielen", command=self.play_new, state="disabled")
+        self.new_btn.grid(row=1, column=0, columnspan=2, sticky="ew", pady=5)
+
+        settings = ttk.Frame(frame)
+        settings.grid(row=3, column=0)
+        ttk.Label(settings, text="RAM (GB)").grid(row=0, column=0, padx=5)
         self.ram = tk.IntVar(value=4)
-        ttk.Spinbox(frame, from_=2, to=16, textvariable=self.ram, width=5).grid(row=3, column=1, sticky="w")
-
-        self.play_btn = ttk.Button(frame, text="Spielen", command=self.play, state="disabled")
-        self.play_btn.grid(row=4, column=0, columnspan=2, sticky="ew", pady=10)
+        ttk.Spinbox(settings, from_=2, to=16, textvariable=self.ram, width=5).grid(row=0, column=1)
 
         self.status = ttk.Label(frame, text="Lade Versionen...", width=40)
-        self.status.grid(row=5, column=0, columnspan=2)
+        self.status.grid(row=4, column=0, pady=(10, 0))
 
+        self.show_installed()
         self.run_async(self.load_versions)
         # Updates nur in der .exe
         if getattr(sys, "frozen", False):
@@ -58,6 +81,7 @@ class Launcher:
         if TOKEN_FILE.exists():
             self.run_async(self.refresh_login)
 
+    # Aussehen
     def style_window(self):
         pink, dark, text = "#ffe4ef", "#ff7aa8", "#6b2d47"
         self.root.configure(bg=pink)
@@ -71,6 +95,7 @@ class Launcher:
         style.configure("TCombobox", fieldbackground="white", padding=4)
         style.configure("TSpinbox", fieldbackground="white", padding=4)
 
+    # Hilfsfunktionen
     def run_async(self, func, *args):
         def wrapper():
             try:
@@ -86,9 +111,10 @@ class Launcher:
     def fail(self, msg):
         self.status.config(text="Fehler")
         if self.account:
-            self.play_btn.config(state="normal")
+            self.set_buttons("normal")
         messagebox.showerror("Fehler", msg)
 
+    # Selbst-Update über GitHub Releases
     def check_update(self):
         exe = Path(sys.executable)
         try:
@@ -108,7 +134,7 @@ class Launcher:
     def ask_update(self, latest, url):
         if messagebox.askyesno("Update", f"Version {latest} ist da. Jetzt aktualisieren?"):
             self.set_status("Lade Update...")
-            self.play_btn.config(state="disabled")
+            self.set_buttons("disabled")
             self.run_async(self.install_update, url)
 
     def install_update(self, url):
@@ -121,6 +147,7 @@ class Launcher:
         subprocess.Popen([str(exe)], env=env)
         self.root.after(0, self.root.destroy)
 
+    # Versionen
     def load_versions(self):
         versions = [v["id"] for v in mll.utils.get_version_list() if v["type"] == "release"]
 
@@ -130,6 +157,7 @@ class Launcher:
             self.status.config(text="Bereit")
         self.root.after(0, update)
 
+    # Anmeldung
     def login(self):
         url, state, verifier = mll.microsoft_account.get_secure_login_data(CLIENT_ID, REDIRECT_URL)
         webbrowser.open(url)
@@ -158,20 +186,42 @@ class Launcher:
 
         def update():
             self.login_btn.config(text=f"Angemeldet als {account['name']}")
-            self.play_btn.config(state="normal")
+            self.set_buttons("normal")
         self.root.after(0, update)
 
-    def play(self):
-        version = self.version.get()
-        if not version:
+    # Installierte Versionen
+    def show_installed(self):
+        self.installed.delete(0, "end")
+        for v in mll.utils.get_installed_versions(MC_DIR):
+            self.installed.insert("end", v["id"])
+        if self.installed.size():
+            self.installed.selection_set(0)
+
+    def set_buttons(self, state):
+        self.play_btn.config(state=state)
+        self.new_btn.config(state=state)
+
+    # Spielstart
+    def play_installed(self):
+        selection = self.installed.curselection()
+        if selection:
+            self.play(self.installed.get(selection[0]))
+
+    def play_new(self):
+        self.play(self.version.get())
+
+    def play(self, version):
+        # Doppelklick ignorieren, solange Spielen gesperrt ist
+        if not version or str(self.play_btn["state"]) == "disabled":
             return
         ram = self.ram.get()
-        self.play_btn.config(state="disabled")
+        self.set_buttons("disabled")
         self.run_async(self.start_game, version, ram)
 
     def start_game(self, version, ram):
         mll.install.install_minecraft_version(
             version, MC_DIR, callback={"setStatus": self.set_status})
+        self.root.after(0, self.show_installed)
         options = {
             "username": self.account["name"],
             "uuid": self.account["id"],
@@ -182,7 +232,7 @@ class Launcher:
         self.set_status("Minecraft läuft")
         subprocess.run(command, cwd=MC_DIR)
         self.set_status("Bereit")
-        self.root.after(0, lambda: self.play_btn.config(state="normal"))
+        self.root.after(0, lambda: self.set_buttons("normal"))
 
 
 if __name__ == "__main__":
