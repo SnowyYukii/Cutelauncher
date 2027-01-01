@@ -1,8 +1,8 @@
 const $=id=>document.getElementById(id);
 const api=()=>window.pywebview.api;
 const T={
-en:{signin:"Sign in",notin:"Click to sign in",signed:"Signed in",authno:"Microsoft: not signed in",authok:"Microsoft: connected",play:"Play",instances:"Instances",modb:"Mod Browser",skins:"Skins",settings:"Settings",change:"Change image",reset:"Reset",instance:"Instance",playtime:"Playtime",skin:"Your skin",create:"Create",soon:"Coming soon.",memory:"Memory",java:"Java path",auto:"Automatic",language:"Language",colors:"Colors",accent:"Accent",glow:"Glow",window:"Window size",paste:"Sign in using your browser, then paste the complete address from the address bar here:",cancel:"Cancel",ready:"Ready to play",running:"Minecraft is running",update:"Downloading update…",install:"Installing…",name:"Instance name",task:"New task…",noserver:"No saved servers yet. Add one in Minecraft under Multiplayer.",offline:"offline",none:"No instance yet. Create one under Instances.",mods:"Mods folder",remove:"Remove",ask:"Remove this instance from the list? Worlds and mods stay on disk.",upd:v=>`Version ${v} is available. Update now?`},
-de:{signin:"Anmelden",notin:"Zum Anmelden klicken",signed:"Angemeldet",authno:"Microsoft: nicht angemeldet",authok:"Microsoft: verbunden",play:"Spielen",instances:"Instanzen",modb:"Mod Browser",skins:"Skins",settings:"Einstellungen",change:"Bild ändern",reset:"Zurücksetzen",instance:"Instanz",playtime:"Spielzeit",skin:"Dein Skin",create:"Erstellen",soon:"Kommt bald.",memory:"Arbeitsspeicher",java:"Java-Pfad",auto:"Automatisch",language:"Sprache",colors:"Farben",accent:"Akzent",glow:"Leuchten",window:"Fenstergröße",paste:"Melde dich im Browser an und füge danach die komplette Adresse aus der Adresszeile hier ein:",cancel:"Abbrechen",ready:"Bereit zum Spielen",running:"Minecraft läuft",update:"Lade Update…",install:"Installiere…",name:"Name der Instanz",task:"Neue Aufgabe…",noserver:"Noch keine gespeicherten Server. Füge in Minecraft unter Mehrspieler einen hinzu.",offline:"offline",none:"Noch keine Instanz. Erstelle eine unter Instanzen.",mods:"Mods-Ordner",remove:"Entfernen",ask:"Instanz aus der Liste entfernen? Welten und Mods bleiben gespeichert.",upd:v=>`Version ${v} ist da. Jetzt aktualisieren?`}};
+en:{signin:"Sign in",notin:"Click to sign in",signed:"Signed in",authno:"Microsoft: not signed in",authok:"Microsoft: connected",play:"Play",instances:"Instances",modb:"Mod Browser",skins:"Skins",settings:"Settings",change:"Change image",reset:"Reset",instance:"Instance",playtime:"Playtime",skin:"Your skin",create:"Create",soon:"Coming soon.",memory:"Memory",java:"Java path",auto:"Automatic",language:"Language",colors:"Colors",accent:"Accent",glow:"Glow",full:"Fullscreen (F11)",paste:"Sign in using your browser, then paste the complete address from the address bar here:",cancel:"Cancel",ready:"Ready to play",running:"Minecraft is running",update:"Downloading update…",install:"Installing…",name:"Instance name",task:"New task…",noserver:"No saved servers yet. Add one in Minecraft under Multiplayer.",offline:"offline",none:"No instance yet. Create one under Instances.",mods:"Mods folder",remove:"Remove",ask:"Remove this instance from the list? Worlds and mods stay on disk.",upd:v=>`Version ${v} is available. Update now?`},
+de:{signin:"Anmelden",notin:"Zum Anmelden klicken",signed:"Angemeldet",authno:"Microsoft: nicht angemeldet",authok:"Microsoft: verbunden",play:"Spielen",instances:"Instanzen",modb:"Mod Browser",skins:"Skins",settings:"Einstellungen",change:"Bild ändern",reset:"Zurücksetzen",instance:"Instanz",playtime:"Spielzeit",skin:"Dein Skin",create:"Erstellen",soon:"Kommt bald.",memory:"Arbeitsspeicher",java:"Java-Pfad",auto:"Automatisch",language:"Sprache",colors:"Farben",accent:"Akzent",glow:"Leuchten",full:"Vollbild (F11)",paste:"Melde dich im Browser an und füge danach die komplette Adresse aus der Adresszeile hier ein:",cancel:"Abbrechen",ready:"Bereit zum Spielen",running:"Minecraft läuft",update:"Lade Update…",install:"Installiere…",name:"Name der Instanz",task:"Neue Aufgabe…",noserver:"Noch keine gespeicherten Server. Füge in Minecraft unter Mehrspieler einen hinzu.",offline:"offline",none:"Noch keine Instanz. Erstelle eine unter Instanzen.",mods:"Mods-Ordner",remove:"Entfernen",ask:"Instanz aus der Liste entfernen? Welten und Mods bleiben gespeichert.",upd:v=>`Version ${v} ist da. Jetzt aktualisieren?`}};
 let S={lang:"en",todos:[],ram:4},list=[],servers=null,cur="",user=null,busy=false,status="ready",tab=0,skinData=null;
 const t=k=>T[S.lang][k];
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
@@ -68,8 +68,9 @@ const drawRam=()=>$("ramv").textContent=$("ramstat").textContent=$("ram").value+
 $("ram").oninput=drawRam;$("ram").onchange=e=>set("ram",+e.target.value);
 $("java").onchange=e=>set("java",e.target.value.trim());
 $("browse").onclick=async()=>{S.java=await api().choose_java();$("java").value=S.java};
-const drawRes=()=>[...$("res").children].forEach(b=>b.className=b.textContent===S.resolution?"on":"");
-[...$("res").children].forEach(b=>b.onclick=()=>{set("resolution",b.textContent);drawRes()});
+const fullscreen=()=>api().toggle_fullscreen();
+$("full").onclick=fullscreen;
+document.addEventListener("keydown",e=>{if(e.key==="F11"){e.preventDefault();if(!e.repeat)fullscreen()}});
 $("lang").onchange=e=>{set("lang",e.target.value);language()};
 $("close").onclick=()=>$("over").hidden=true;
 
@@ -103,7 +104,7 @@ function placeholder(){const c=el("canvas");c.width=c.height=64;const g=c.getCon
 
 // Wird von Python aufgerufen
 const ui={
- settings(s){S=s;$("ram").value=s.ram;drawRam();$("java").value=s.java;$("lang").value=s.lang;cur=s.last;paint();drawRes();drawTodos();language()},
+ settings(s){S=s;$("ram").value=s.ram;drawRam();$("java").value=s.java;$("lang").value=s.lang;cur=s.last;paint();drawTodos();language()},
  instances(v){list=v;if(!current())cur=v[0]?v[0].id:"";$("pick").replaceChildren(...v.map(x=>new Option(x.name,x.id)));drawList();drawServers();show()},
  select(id){cur=id},
  versions(v){$("iver").replaceChildren(...v.map(x=>new Option(x)))},

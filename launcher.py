@@ -39,7 +39,6 @@ DEFAULTS = {
     "colors": ["#10b981", "#0f766e", "#5b3fc4"],
     "ram": 4,
     "java": "",
-    "resolution": "854x480",
     "todos": [],
     "instances": [],
     "playtime": {},
@@ -146,7 +145,7 @@ class Api:
             temp.replace(SETTINGS_FILE)
 
     def set_setting(self, key, value):
-        if key in ("lang", "colors", "ram", "java", "resolution", "todos", "last"):
+        if key in ("lang", "colors", "ram", "java", "todos", "last"):
             self._settings[key] = value
             self._save()
 
@@ -236,6 +235,9 @@ class Api:
             self.set_setting("java", files[0])
         return self._settings["java"]
 
+    def toggle_fullscreen(self):
+        self._window.toggle_fullscreen()
+
     # Server
     def _watch_servers(self):
         while True:
@@ -313,16 +315,12 @@ class Api:
 
         folder = Path(inst["folder"])
         folder.mkdir(parents=True, exist_ok=True)
-        width, height = self._settings["resolution"].split("x")
         options = {
             "username": self._account["name"],
             "uuid": self._account["id"],
             "token": self._account["access_token"],
             "jvmArguments": [f"-Xmx{int(self._settings['ram'])}G", "-Xms1G"],
             "gameDirectory": str(folder),
-            "customResolution": True,
-            "resolutionWidth": width,
-            "resolutionHeight": height,
         }
         if java:
             options["executablePath"] = java
@@ -390,7 +388,7 @@ def main():
     api = Api()
     api._window = webview.create_window(
         "Cute Launcher", str(base / "ui.html"), js_api=api,
-        width=800, height=570, resizable=False)
+        width=800, height=570, resizable=True, min_size=(800, 570))
     webview.start()
 
 
