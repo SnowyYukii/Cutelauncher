@@ -3,7 +3,7 @@ name: Build exe
 on:
   push:
     branches: [main]
-    paths: [launcher.py, .github/workflows/build.yml]
+    paths: [launcher.py, ui.html, icon.ico, .github/workflows/build.yml]
   workflow_dispatch:
 
 permissions:
@@ -17,12 +17,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pyinstaller minecraft-launcher-lib
+      - run: pip install pyinstaller minecraft-launcher-lib pywebview
       - name: Versionsnummer setzen
         run: |
           (Get-Content launcher.py -Encoding utf8) -replace '^VERSION = .*', 'VERSION = "1.${{ github.run_number }}"' |
             Set-Content launcher.py -Encoding utf8
-      - run: pyinstaller --onefile --windowed --name CuteLauncher --collect-all minecraft_launcher_lib launcher.py
+      - run: pyinstaller --onefile --windowed --name CuteLauncher --icon icon.ico --add-data "ui.html;." --collect-all minecraft_launcher_lib launcher.py
       - name: Release veroeffentlichen
         env:
           GH_TOKEN: ${{ github.token }}
