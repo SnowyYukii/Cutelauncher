@@ -1,0 +1,29 @@
+name: Build exe
+
+on:
+  push:
+    branches: [main]
+    paths: [launcher.py, .github/workflows/build.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyinstaller minecraft-launcher-lib
+      - name: Versionsnummer setzen
+        run: |
+          (Get-Content launcher.py -Encoding utf8) -replace '^VERSION = .*', 'VERSION = "1.${{ github.run_number }}"' |
+            Set-Content launcher.py -Encoding utf8
+      - run: pyinstaller --onefile --windowed --name CuteLauncher --collect-all minecraft_launcher_lib launcher.py
+      - name: Release veroeffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v1.${{ github.run_number }}" dist/CuteLauncher.exe --title "Cute Launcher 1.${{ github.run_number }}" --notes "Automatisch gebaut"
