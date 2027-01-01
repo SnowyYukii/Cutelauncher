@@ -1,8 +1,3 @@
-"""Einfacher Minecraft-Launcher (Java Edition).
-
-Installation:  pip install minecraft-launcher-lib
-Start:         python launcher.py
-"""
 import json
 import subprocess
 import threading
@@ -26,7 +21,7 @@ class Launcher:
     def __init__(self, root):
         self.root = root
         self.account = None
-        root.title("Mein Minecraft Launcher")
+        root.title("Cute Launcher")
         root.resizable(False, False)
 
         frame = ttk.Frame(root, padding=15)
