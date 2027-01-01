@@ -1,19 +1,23 @@
 import json
+import os
 import subprocess
+import sys
 import threading
 import tkinter as tk
+import urllib.request
 import webbrowser
 from pathlib import Path
 from tkinter import messagebox, simpledialog, ttk
 
 import minecraft_launcher_lib as mll
 
-# Eigene Azure-App eintragen (siehe Anleitung)
 CLIENT_ID = "b1da8dd9-fad2-49d3-8f05-6ec3793af8fd"
 REDIRECT_URL = "http://localhost"
 
+VERSION = "1.0"
+REPO = "SnowyYukii/Cutelauncher"  
+
 MC_DIR = mll.utils.get_minecraft_directory()
-# Enthält den Login-Token: diese Datei niemals weitergeben!
 TOKEN_FILE = Path.home() / ".mein_launcher.json"
 
 
@@ -22,33 +26,51 @@ class Launcher:
         self.root = root
         self.account = None
         root.title("Cute Launcher")
+        self.style_window()
         root.resizable(False, False)
 
-        frame = ttk.Frame(root, padding=15)
+        frame = ttk.Frame(root, padding=30)
         frame.grid()
+        ttk.Label(frame, text="♥ Cute Launcher ♥", style="Title.TLabel").grid(
+            row=0, column=0, columnspan=2, pady=(0, 15))
 
         self.login_btn = ttk.Button(frame, text="Mit Microsoft anmelden", command=self.login)
-        self.login_btn.grid(row=0, column=0, columnspan=2, sticky="ew", pady=5)
+        self.login_btn.grid(row=1, column=0, columnspan=2, sticky="ew", pady=5)
 
-        ttk.Label(frame, text="Version").grid(row=1, column=0, sticky="w")
+        ttk.Label(frame, text="Version").grid(row=2, column=0, sticky="w")
         self.version = ttk.Combobox(frame, state="readonly", width=20)
-        self.version.grid(row=1, column=1, pady=5)
+        self.version.grid(row=2, column=1, pady=5)
 
-        ttk.Label(frame, text="RAM (GB)").grid(row=2, column=0, sticky="w")
+        ttk.Label(frame, text="RAM (GB)").grid(row=3, column=0, sticky="w")
         self.ram = tk.IntVar(value=4)
-        ttk.Spinbox(frame, from_=2, to=16, textvariable=self.ram, width=5).grid(row=2, column=1, sticky="w")
+        ttk.Spinbox(frame, from_=2, to=16, textvariable=self.ram, width=5).grid(row=3, column=1, sticky="w")
 
         self.play_btn = ttk.Button(frame, text="Spielen", command=self.play, state="disabled")
-        self.play_btn.grid(row=3, column=0, columnspan=2, sticky="ew", pady=10)
+        self.play_btn.grid(row=4, column=0, columnspan=2, sticky="ew", pady=10)
 
         self.status = ttk.Label(frame, text="Lade Versionen...", width=40)
-        self.status.grid(row=4, column=0, columnspan=2)
+        self.status.grid(row=5, column=0, columnspan=2)
 
         self.run_async(self.load_versions)
+        # Updates nur in der .exe
+        if getattr(sys, "frozen", False):
+            threading.Thread(target=self.check_update, daemon=True).start()
         if TOKEN_FILE.exists():
             self.run_async(self.refresh_login)
 
-    # Hilfsfunktionen
+    def style_window(self):
+        pink, dark, text = "#ffe4ef", "#ff7aa8", "#6b2d47"
+        self.root.configure(bg=pink)
+        style = ttk.Style()
+        style.theme_use("clam")
+        style.configure(".", background=pink, foreground=text, font=("Segoe UI", 11))
+        style.configure("Title.TLabel", font=("Segoe UI", 18, "bold"))
+        style.configure("TButton", background=dark, foreground="white",
+                        borderwidth=0, padding=10)
+        style.map("TButton", background=[("disabled", "#f3bfd1"), ("active", "#ff5c93")])
+        style.configure("TCombobox", fieldbackground="white", padding=4)
+        style.configure("TSpinbox", fieldbackground="white", padding=4)
+
     def run_async(self, func, *args):
         def wrapper():
             try:
@@ -67,7 +89,38 @@ class Launcher:
             self.play_btn.config(state="normal")
         messagebox.showerror("Fehler", msg)
 
-    # Versionen
+    def check_update(self):
+        exe = Path(sys.executable)
+        try:
+            exe.with_suffix(".old").unlink(missing_ok=True)
+            api = f"https://api.github.com/repos/{REPO}/releases/latest"
+            with urllib.request.urlopen(api, timeout=10) as response:
+                release = json.load(response)
+            latest = release["tag_name"].lstrip("v")
+            if tuple(map(int, latest.split("."))) <= tuple(map(int, VERSION.split("."))):
+                return
+            url = next(a["browser_download_url"] for a in release["assets"]
+                       if a["name"] == "CuteLauncher.exe")
+        except Exception:
+            return  # offline oder noch kein Release: normal weitermachen
+        self.root.after(0, lambda: self.ask_update(latest, url))
+
+    def ask_update(self, latest, url):
+        if messagebox.askyesno("Update", f"Version {latest} ist da. Jetzt aktualisieren?"):
+            self.set_status("Lade Update...")
+            self.play_btn.config(state="disabled")
+            self.run_async(self.install_update, url)
+
+    def install_update(self, url):
+        exe = Path(sys.executable)
+        new = exe.with_suffix(".new")
+        urllib.request.urlretrieve(url, new)
+        exe.rename(exe.with_suffix(".old"))
+        new.rename(exe)
+        env = dict(os.environ, PYINSTALLER_RESET_ENVIRONMENT="1")
+        subprocess.Popen([str(exe)], env=env)
+        self.root.after(0, self.root.destroy)
+
     def load_versions(self):
         versions = [v["id"] for v in mll.utils.get_version_list() if v["type"] == "release"]
 
@@ -77,7 +130,6 @@ class Launcher:
             self.status.config(text="Bereit")
         self.root.after(0, update)
 
-    # Anmeldung
     def login(self):
         url, state, verifier = mll.microsoft_account.get_secure_login_data(CLIENT_ID, REDIRECT_URL)
         webbrowser.open(url)
@@ -109,7 +161,6 @@ class Launcher:
             self.play_btn.config(state="normal")
         self.root.after(0, update)
 
-    # Spielstart
     def play(self):
         version = self.version.get()
         if not version:
