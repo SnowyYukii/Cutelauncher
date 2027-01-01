@@ -1,78 +1,129 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8"><title>Cute Launcher</title>
 <style>
-*{box-sizing:border-box;margin:0;font-family:"Segoe UI",system-ui,sans-serif;color:#4a1f3d;user-select:none}
-body{height:100vh;overflow:hidden;background:linear-gradient(135deg,#ffd1e6,#d9c8ff 50%,#bfe4ff);padding:18px}
-.app{height:100%;display:grid;grid-template-columns:270px 1fr;gap:16px}
-aside{display:flex;flex-direction:column;gap:12px;min-height:0}
-.blob{position:fixed;border-radius:50%;filter:blur(30px);z-index:-1;animation:float 12s ease-in-out infinite alternate}
-@keyframes float{to{transform:translate(40px,-30px) scale(1.15)}}
-.glass{background:linear-gradient(145deg,rgba(255,255,255,.55),rgba(255,255,255,.22));backdrop-filter:blur(22px) saturate(180%);
- border:1px solid rgba(255,255,255,.7);border-radius:26px;box-shadow:inset 0 1px 1px #fff,inset 0 -8px 20px rgba(255,255,255,.25),0 10px 30px rgba(90,40,110,.18)}
-h1{text-align:center;font-size:24px}
-button{border:1px solid rgba(255,255,255,.8);border-radius:999px;padding:11px 18px;font-size:14px;font-weight:600;cursor:pointer;
- background:rgba(255,255,255,.45);box-shadow:inset 0 1px 1px #fff,0 4px 14px rgba(90,40,110,.15);transition:.2s}
-button:hover:enabled{transform:translateY(-1px);background:rgba(255,255,255,.7)}
-button.main{background:linear-gradient(180deg,#ff8fbc,#f0649f);color:#fff}
-button:disabled{opacity:.45;cursor:default}
-nav{display:flex;flex-direction:column;gap:4px;padding:6px}
-nav button{border-color:transparent;background:none;box-shadow:none}
-nav button.on{background:rgba(255,255,255,.75);border-color:#fff}
-section{min-height:0;height:100%;padding:16px;display:flex;flex-direction:column;gap:12px}
+:root{--bg:#0F1115;--card:#181B20;--line:rgba(255,255,255,.08);--mut:#8b93a3;--green:#10B981;--glow1:#0f766e;--glow2:#5b3fc4}
+*{box-sizing:border-box;margin:0;padding:0;font-family:"Segoe UI",Inter,system-ui,sans-serif;color:#fff;user-select:none}
+body{background:var(--bg);height:100vh;overflow:hidden;display:flex;font-size:13px}
+button,select{cursor:pointer;font-size:13px}
+svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+aside{width:188px;background:var(--card);border-right:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:4px}
+.profile{display:flex;gap:10px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:12px;margin-bottom:12px}
+.head{width:32px;height:32px;border-radius:6px;image-rendering:pixelated}
+.mut,small{color:var(--mut);font-size:11px}
+nav button{display:flex;gap:10px;align-items:center;width:100%;padding:9px 10px;background:none;border:0;border-radius:8px;color:var(--mut);transition:.15s}
+nav button:hover{background:rgba(255,255,255,.05);color:#fff}
+nav button.on{background:rgba(255,255,255,.09);color:#fff}
+.stat{margin-top:auto;border-top:1px solid var(--line);padding-top:10px;display:flex;gap:8px;align-items:center}
+.dot{width:7px;height:7px;border-radius:50%;background:#f5b942}
+main{flex:1;overflow-y:auto;min-width:0}
+main::-webkit-scrollbar{width:8px}main::-webkit-scrollbar-thumb{background:#2a2f38;border-radius:8px}
+.hero{height:300px;position:relative;overflow:hidden}
+.scene{position:absolute;inset:0;transition:background .5s}
+.scene svg{width:100%;height:100%;stroke:none}
+.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 35%,var(--bg))}
+.title{position:absolute;left:24px;bottom:92px;z-index:1}
+h1{font-size:28px;letter-spacing:-.5px;text-shadow:0 2px 12px #0008}
+.badge{display:inline-block;padding:3px 9px;margin:6px 6px 0 0;border-radius:99px;background:#0007;border:1px solid var(--line);backdrop-filter:blur(8px);font-size:11px}
+.bar{position:absolute;left:20px;right:20px;bottom:16px;z-index:1;display:flex;gap:10px;align-items:center;padding:10px;border-radius:14px;background:rgba(24,27,32,.65);backdrop-filter:blur(12px);border:1px solid var(--line)}
+.play{background:var(--green);border:0;border-radius:10px;padding:11px 30px;font-weight:700;letter-spacing:1px;display:flex;gap:8px;align-items:center;box-shadow:0 0 24px color-mix(in srgb,var(--green) 40%,transparent);transition:.15s}
+.play:hover:enabled{transform:translateY(-1px);box-shadow:0 0 34px color-mix(in srgb,var(--green) 66%,transparent)}.play:disabled{opacity:.6;cursor:default}
+select,input[type=text]{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:9px 10px}
+.prog{flex:1;min-width:0}.track{height:5px;background:#ffffff1a;border-radius:9px;margin-top:6px;overflow:hidden}
+.fill{height:100%;width:0;background:var(--green);transition:width .3s}
+.grid{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;padding:6px 20px 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;transition:.15s}
+.news .card:hover{border-color:#ffffff26;transform:translateY(-1px)}
+.news,.stats{display:flex;flex-direction:column;gap:10px}
+h3{font-size:13px;margin-bottom:2px}
+.row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.page{padding:24px;display:flex;flex-direction:column;gap:10px}
 [hidden]{display:none!important}
-ul{list-style:none;padding:0;flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px}
-li{padding:11px 16px;border-radius:16px;background:rgba(255,255,255,.35);border:1px solid rgba(255,255,255,.5);cursor:pointer}
-li.on{background:rgba(255,255,255,.85);border-color:#f0649f}
-select,input[type=text]{width:100%;padding:11px 14px;border-radius:16px;border:1px solid #fff;background:rgba(255,255,255,.6);font-size:14px;outline:none}
-input[type=range]{width:100%;accent-color:#f0649f}
-.ram{margin-top:auto;padding:10px 18px;font-size:13px}
-#status{text-align:center;font-size:13px;min-height:18px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:none}
-.modal{position:fixed;inset:0;background:rgba(74,31,61,.25);display:flex;align-items:center;padding:24px}
-.modal div{width:100%;padding:22px;display:flex;flex-direction:column;gap:12px;font-size:14px;background:rgba(255,255,255,.8)}
+.over{position:fixed;inset:0;background:#0009;display:flex;justify-content:flex-end;z-index:5}
+.drawer{width:340px;background:var(--card);border-left:1px solid var(--line);padding:22px;display:flex;flex-direction:column;gap:14px;overflow:auto}
+input[type=range]{width:100%;accent-color:var(--green)}
+.marks{display:flex;justify-content:space-between}
+.presets{display:flex;gap:6px}.presets button{flex:1;padding:8px;background:none;border:1px solid var(--line);border-radius:8px}
+.presets button.on{border-color:var(--green);background:color-mix(in srgb,var(--green) 12%,transparent)}
+.x{background:none;border:0;float:right}
+
+/* Liquid Glass */
+body{background:radial-gradient(circle at 8% 12%,color-mix(in srgb,var(--glow1) 53%,transparent),transparent 40%),radial-gradient(circle at 90% 85%,color-mix(in srgb,var(--glow2) 53%,transparent),transparent 45%),radial-gradient(circle at 55% 50%,#1d4ed855,transparent 45%),#0F1115;padding:10px;gap:10px}
+aside,.card,.bar,.drawer,.profile,.badge,select,input[type=text]{background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.04));backdrop-filter:blur(22px) saturate(180%);border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 1px rgba(255,255,255,.35),inset 0 -10px 22px rgba(255,255,255,.04),0 8px 28px rgba(0,0,0,.35)}
+aside{border-radius:22px}.card{border-radius:20px}.bar{border-radius:999px;padding:8px}.profile{border-radius:16px}
+.drawer{background:linear-gradient(145deg,rgba(60,66,80,.72),rgba(24,27,32,.6));border-radius:24px;margin:10px}
+.over{background:#0006}
+main{border-radius:22px;border:1px solid rgba(255,255,255,.12)}
+.hero:after{background:linear-gradient(transparent 45%,#0F1115aa)}
+nav button{border-radius:999px;border:1px solid transparent}
+nav button.on{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.22);box-shadow:inset 0 1px 1px rgba(255,255,255,.4)}
+.play{border-radius:999px;background:linear-gradient(180deg,color-mix(in srgb,var(--green) 80%,#fff),var(--green));box-shadow:inset 0 2px 2px #ffffff80,0 0 26px color-mix(in srgb,var(--green) 47%,transparent)}
+select,input[type=text],.presets button{border-radius:999px}
+select option{background:#181B20}
+.colors{display:flex;gap:10px;margin-top:10px}.colors label{flex:1;font-size:11px;text-align:center}
+input[type=color]{display:block;width:100%;height:30px;margin-top:4px;border:0;background:none;cursor:pointer}
+.drawer{gap:10px}
+.bgbtn{position:absolute;right:14px;top:10px;z-index:2}.bgbtn .badge{cursor:pointer;padding:6px 12px}
+.scene img{width:100%;height:100%;object-fit:cover}
+.stage{height:190px;perspective:700px;position:relative}
+.player{position:absolute;left:50%;top:50%;transform-style:preserve-3d;animation:spin 8s linear infinite}
+@keyframes spin{from{transform:rotateX(-10deg) rotateY(0)}to{transform:rotateX(-10deg) rotateY(360deg)}}
+.cube{position:absolute;transform-style:preserve-3d}
+.cube i{position:absolute;left:50%;top:50%;background-size:100% 100%;image-rendering:pixelated;backface-visibility:hidden}
+.list{display:flex;flex-direction:column;gap:8px}
+.srv,.todo,#add{display:flex;align-items:center;gap:8px}.news .srv{padding:10px 12px}
+.srv div{flex:1;min-width:0}.online{width:7px;height:7px;border-radius:50%;background:var(--green)}
+.join,#add button{background:var(--green);border:0;border-radius:99px;padding:6px 14px;font-weight:600}
+.todo{padding:5px 0}.todo input[type=checkbox]{accent-color:var(--green)}
+.todo span{flex:1;outline:none;user-select:text;overflow-wrap:anywhere}.todo.done span{text-decoration:line-through;color:var(--mut)}
+.todo button{background:none;border:0;color:var(--mut)}
+#add{margin-top:8px}#newtodo{flex:1;min-width:0}
+input[type=file]{display:none}
+.btn,.page button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:99px;padding:7px 12px}
+.page .row2{display:flex;gap:8px;align-items:center}.page .row2>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.page form{display:flex;flex-wrap:wrap;gap:8px}.page form input{flex:1}
+.profile{cursor:pointer}.modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:9}
+.modal .card{width:420px;display:flex;flex-direction:column;gap:10px;background:#20242c}
+#msg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pick{max-width:140px}
+.stage{overflow:hidden}
 </style></head><body>
-<div class="blob" style="width:220px;height:220px;background:#ff8fc4;top:-40px;left:-50px"></div>
-<div class="blob" style="width:260px;height:260px;background:#9d8cff;bottom:40px;right:-90px"></div>
-<div class="blob" style="width:160px;height:160px;background:#7fd4ff;bottom:-40px;left:10px"></div>
-<div class="app"><aside>
-<h1>♥ Cute Launcher ♥</h1>
-<button id="login">Mit Microsoft anmelden</button>
-<nav class="glass"><button id="t0" class="on">Startseite</button><button id="t1">Neue Version</button></nav>
-<div class="glass ram">RAM: <b id="ramv">4 GB</b><input type="range" id="ram" min="2" max="16" value="4"></div>
-<div id="status">Lade Versionen...</div>
+<aside>
+ <div class="profile" id="profile"><canvas class="head" id="head" width="8" height="8"></canvas><div><b id="user">Sign in</b><br><small id="account"></small></div></div>
+ <nav id="nav"></nav>
+ <div class="stat"><span class="dot" id="authdot"></span><small id="auth"></small></div>
 </aside>
-<main style="min-height:0">
-<section class="glass" id="p0"><b>Installierte Versionen</b><ul id="list"></ul><button class="main play" id="play" disabled>Spielen</button></section>
-<section class="glass" id="p1" hidden><b>Neue Version</b><select id="version"></select><button class="main play" id="install" disabled>Installieren &amp; spielen</button></section>
-</main></div>
-<div class="modal" id="modal" hidden><div class="glass">Melde dich im Browser an und füge danach die komplette Adresse aus der Adresszeile hier ein:
-<input type="text" id="url"><button class="main" id="ok">Anmelden</button><button id="cancel">Abbrechen</button></div></div>
-<script>
-const $=id=>document.getElementById(id);
-let selected=null, ready=false;
-const api=()=>window.pywebview.api;
-const ui={
-  status:t=>$("status").textContent=t,
-  buttons:on=>{ready=on;document.querySelectorAll(".play").forEach(b=>b.disabled=!on)},
-  user:n=>$("login").textContent="Angemeldet als "+n,
-  versions:v=>$("version").replaceChildren(...v.map(x=>new Option(x))),
-  installed:v=>{
-    if(!v.includes(selected)) selected=v[0]||null;
-    $("list").replaceChildren(...v.map(x=>{
-      const li=document.createElement("li");li.textContent=x;li.className=x===selected?"on":"";
-      li.onclick=()=>{selected=x;[...$("list").children].forEach(c=>c.className=c===li?"on":"")};
-      li.ondblclick=()=>play(x);return li}));
-    if(!v.length) $("list").textContent="Noch nichts installiert.";
-  },
-  error:t=>{ui.status("Fehler");alert(t)},
-  update:v=>{if(confirm("Version "+v+" ist da. Jetzt aktualisieren?")) api().update()}
-};
-function play(v){if(ready&&v) api().play(v,+$("ram").value)}
-$("play").onclick=()=>play(selected);
-$("install").onclick=()=>play($("version").value);
-$("ram").oninput=e=>$("ramv").textContent=e.target.value+" GB";
-[0,1].forEach(i=>$("t"+i).onclick=()=>[0,1].forEach(j=>{$("p"+j).hidden=i!==j;$("t"+j).className=i===j?"on":""}));
-$("login").onclick=async()=>{await api().login();$("url").value="";$("modal").hidden=false};
-$("cancel").onclick=()=>$("modal").hidden=true;
-$("ok").onclick=()=>{$("modal").hidden=true;api().finish_login($("url").value)};
-window.addEventListener("pywebviewready",()=>api().start());
-</script></body></html>
+<main>
+ <div id="playtab">
+  <div class="hero"><div class="scene" id="scene"></div>
+   <div class="title"><h1 id="name"></h1><span class="badge" id="ver"></span><span class="badge" id="loader"></span><span class="badge" id="modbadge"></span></div>
+   <div class="bgbtn"><label class="badge"><span data-t="change"></span><input type="file" id="bg" accept="image/*"></label><button class="badge" id="bgreset" data-t="reset" hidden></button></div>
+   <div class="bar"><button class="play" id="play"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>PLAY</button>
+    <div class="prog"><div id="msg"></div><div class="track"><div class="fill" id="fill"></div></div></div><select id="pick"></select></div>
+  </div>
+  <div class="grid">
+   <div class="news"><h3>Server</h3><div id="servers" class="list"></div>
+    <h3>To-do</h3><div class="card"><div id="todos"></div><form id="add"><input type="text" id="newtodo" maxlength="80"><button>+</button></form></div></div>
+   <div class="stats"><h3 data-t="instance"></h3><div class="card">
+     <div class="row"><span class="mut" data-t="playtime"></span><b id="time"></b></div>
+     <div class="row"><span class="mut">RAM</span><b id="ramstat"></b></div>
+     <div class="row"><span class="mut">Mods</span><b id="mods"></b></div></div>
+    <div class="card"><h3 data-t="skin"></h3><div class="stage"><div class="player" id="player"></div></div></div></div>
+  </div>
+ </div>
+ <div class="page" id="instpage" hidden><h2 data-t="instances"></h2>
+  <form class="card" id="create"><input type="text" id="iname" maxlength="40" required><select id="iver" required></select>
+   <select id="iloader"><option>Vanilla</option><option>Fabric</option><option>NeoForge</option><option>Forge</option><option>Quilt</option></select><button data-t="create"></button></form>
+  <div class="list" id="ilist"></div></div>
+ <div class="page" id="soon" hidden><h2 id="soontitle"></h2><div class="card mut" data-t="soon"></div></div>
+</main>
+<div class="over" id="over" hidden><div class="drawer">
+ <div><button class="x" id="close">✕</button><h2 data-t="settings"></h2></div>
+ <div><span data-t="memory"></span>: <b id="ramv"></b><input type="range" id="ram" min="2" max="16" value="4"><div class="marks"><small>2</small><small>4</small><small>6</small><small>8</small><small>10</small><small>12</small><small>14</small><small>16 GB</small></div></div>
+ <div><span data-t="java"></span><div style="display:flex;gap:6px;margin-top:6px"><input type="text" id="java" style="flex:1;min-width:0"><button class="btn" id="browse">…</button></div></div>
+ <div><span data-t="language"></span><select id="lang" style="width:100%;margin-top:6px"><option value="en">English</option><option value="de">Deutsch</option></select></div>
+ <div><span data-t="colors"></span><div class="presets" id="themes" style="margin-top:6px"></div>
+  <div class="colors"><label><span data-t="accent"></span><input type="color" data-v="--green"></label><label><span data-t="glow"></span> 1<input type="color" data-v="--glow1"></label><label><span data-t="glow"></span> 2<input type="color" data-v="--glow2"></label></div></div>
+ <div><span data-t="window"></span><div class="presets" id="res" style="margin-top:6px"><button>854x480</button><button>1280x720</button><button>1920x1080</button></div></div>
+</div></div>
+<div class="modal" id="modal" hidden><div class="card"><span data-t="paste"></span><input type="text" id="url"><button class="join" id="ok" data-t="signin"></button><button class="btn" id="cancel" data-t="cancel"></button></div></div>
+<script src="app.js"></script>
+</body></html>
