@@ -156,7 +156,7 @@ def main():
     api = Api()
     api._window = webview.create_window(
         "Cute Launcher", str(base / "ui.html"), js_api=api,
-        width=440, height=720, resizable=False)
+        width=800, height=570, resizable=False)
     webview.start()
 
 
